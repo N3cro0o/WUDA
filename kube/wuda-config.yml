@@ -1,6 +1,0 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: wuda-kube
-data:
-  postgres-db-url: postgres-wuda

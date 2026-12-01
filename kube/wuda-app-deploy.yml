@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: wuda-delpoy
+  name: wuda-app-delpoy
   labels:
     app: wuda-webapp
 spec:
@@ -14,20 +14,34 @@ spec:
       labels:
         app: wuda-webapp
     spec:
+      initContainers:
+        - name: migrate
+          image: ghcr.io/n3cro0o/wuda:master
+          imagePullPolicy: Always
+          envFrom:
+            - secretRef:
+                name: wuda-secret
+          command: ["python", "manage.py", "migrate", "--noinput"]
       containers:
         - name: webapp
           image: ghcr.io/n3cro0o/wuda:master
+          imagePullPolicy: Always
           ports:
             - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: wuda-secret
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: wuda-webapp-service
 spec:
+  type: NodePort
   selector:
     app: wuda-webapp
   ports:
     - protocol: TCP
       port: 8000
       targetPort: 8000
+      nodePort: 32137
