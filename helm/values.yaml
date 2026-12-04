@@ -1,0 +1,35 @@
+app:
+  replicas: 1
+
+  image:
+    repository: ghcr.io/n3cro0o/wuda
+    pullPolicy: Always
+    tag: master
+
+  port: 8000
+
+  env:
+    DJANGO_DEBUG: "False"
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      memory: 384Mi
+
+secretName: wuda-secret
+
+postgres:
+  image: postgres:16
+  storage: 1Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+ingress:
+  className: nginx
+  host: wuda.local

@@ -1,0 +1,8 @@
+Aplikacja WUDA została zainstalowana jako "{{ .Release.Name }}".
+Hasła pochodzą z sekretu "{{ .Values.secretName }}" (utworzonego z .env:
+kubectl create secret generic {{ .Values.secretName }} --from-env-file=.env).
+
+Strona: http://{{ .Values.ingress.host }}/polls/
+(na Minikube/Windows: uruchom "minikube tunnel" i dodaj {{ .Values.ingress.host }} do pliku hosts)
+
+Status: kubectl get pods
