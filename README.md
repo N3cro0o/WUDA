@@ -73,3 +73,51 @@ docker compose up -d
 ```
 
 W celu uruchomienia systemu budując lokalny obraz należy w konfiguracji obrazu `django` wpisać polecenie `build: .`. Program wykorzysta lokalny plik Dockerfile aby zbudować obraz po czym zostanie uruchomiony razem z systemem bazodanowym PostgreSQL. Aby wykorzystać obraz znajdujący się w repozytorium GitHub, należy zamienić polecenie build na polecenie `image: ghcr.io/n3cro0o/wuda:master`. Plik obrazu zostanie pobrany ze zdalnego serwera, po czym zostanie uruchomiony.
+
+## Zadanie 2
+
+Celem tego etapu jest uruchomienie aplikacji w klastrze Kubernetes za pomocą Helm Charta oraz udostępnienie jej na zewnątrz klastra przez Ingress.
+
+### Co zrobiliśmy
+
+W katalogu `kube/` przygotowano podstawowe manifesty Kubernetes: Deployment aplikacji z initContainerem wykonującym migracje bazy, Deployment bazy PostgreSQL, Service dla obu oraz wolumen na dane bazy (PersistentVolume i PersistentVolumeClaim z klasą `manual`). Na ich podstawie przygotowano Helm Chart w katalogu `helm/`, który dodaje ConfigMap ze zmiennymi aplikacji, sondy gotowości i żywotności, limity zasobów oraz Ingress, który zastępuje dostęp przez Service typu NodePort (Service aplikacji jest teraz typu ClusterIP). Aplikacja dostępna jest pod adresem `wuda.local`. Hasła nie są przechowywane w repozytorium: Secret tworzony jest z lokalnego pliku `.env`. Dodano również potok GitHub Actions sprawdzający poprawność charta (`helm lint` i `helm template`).
+
+### Jak uruchomić
+
+Wymagane: Docker, Minikube, kubectl, Helm oraz plik `.env`.
+
+```
+minikube start
+minikube addons enable ingress
+kubectl wait --namespace ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=180s
+kubectl create secret generic wuda-secret --from-env-file=.env
+helm install wuda helm
+```
+
+Na Windowsie w osobnym terminalu (jako administrator) należy uruchomić `minikube tunnel` i dopisać do pliku `C:\Windows\System32\drivers\etc\hosts` linię `127.0.0.1 wuda.local`. Na Linuxie tunel nie jest potrzebny, a do `/etc/hosts` dopisuje się linię z adresem zwróconym przez `minikube ip` i nazwą `wuda.local`. Aplikacja dostępna jest pod adresem http://wuda.local/polls/. Usunięcie: `helm uninstall wuda`. Dane bazy zostają w katalogu `/mnt/data` także po `helm uninstall`. Baza tworzona jest z haseł z `.env` tylko przy pierwszym uruchomieniu, dlatego po zmianie haseł należy usunąć stare dane: `minikube ssh "sudo rm -rf /mnt/data"`.
+
+### Dodane pliki
+
+```
+kube/
+├── README.md                # notatki robocze
+├── wuda-app-deploy.yml      # aplikacja Django + migracje, Service NodePort (port 32137)
+├── wuda-db-deploy.yml       # baza PostgreSQL + Service
+├── wuda-pv.yml              # wolumen na dane bazy (/mnt/data)
+└── wuda-pvc.yml             # zamówienie wolumenu przez bazę
+helm/
+├── .helmignore              # pliki pomijane przy pakowaniu charta
+├── Chart.yaml               # nazwa i wersja charta
+├── values.yaml              # ustawienia: obraz, repliki, zasoby, nazwa sekretu, adres strony
+└── templates/
+    ├── configmap.yaml       # zmienne aplikacji (adres bazy, DEBUG, ALLOWED_HOSTS)
+    ├── app-deployment.yaml  # aplikacja Django + migracje + sondy
+    ├── app-service.yaml     # Service aplikacji (ClusterIP)
+    ├── db-deployment.yaml   # baza PostgreSQL + sondy
+    ├── db-service.yaml      # Service bazy
+    ├── db-pv.yaml           # wolumen na dane bazy (/mnt/data)
+    ├── db-pvc.yaml          # zamówienie wolumenu przez bazę
+    ├── ingress.yaml         # wejście z zewnątrz na wuda.local
+    └── NOTES.txt            # komunikat po instalacji
+.github/workflows/helm-lint.yml  # potok sprawdzający chart
+```

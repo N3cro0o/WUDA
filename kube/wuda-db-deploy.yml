@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wuda-db-delpoy
+  labels:
+    app: wuda-postgres
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: wuda-postgres
+  template:
+    metadata:
+      labels:
+        app: wuda-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: wuda-secret
+          volumeMounts:
+            - name: wuda-storage
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: wuda-storage
+          persistentVolumeClaim:
+            claimName: wuda-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wuda-postgres-service
+spec:
+  selector:
+    app: wuda-postgres
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432

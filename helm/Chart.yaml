@@ -1,0 +1,6 @@
+apiVersion: v2
+name: wuda
+description: Aplikacja ankiet wuda (Django + Uvicorn + PostgreSQL)
+type: application
+version: 0.1.0
+appVersion: "master"
